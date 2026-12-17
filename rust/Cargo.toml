@@ -1,0 +1,19 @@
+[package]
+name = "siv-arx-256"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0 OR MIT"
+description = "Post-quantum misuse-resistant AEAD (SIV-ARX-256) built on a zero-S-box 20-round 512-bit ARX permutation sponge."
+repository = "https://github.com/BeaconLight-Research/siv-arx-256"
+homepage = "https://beaconlightresearch.org"
+keywords = ["cryptography", "post-quantum", "aead", "siv", "arx"]
+categories = ["cryptography"]
+
+[lib]
+name = "siv_arx_256"
+crate-type = ["rlib", "cdylib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rust tests & release cdylib
+        working-directory: rust
+        run: |
+          cargo test --release
+          cargo build --release
+      - name: Python self-test & cross-language KAT + SAC cryptanalysis
+        run: |
+          python3 python/siv_arx256.py --self-test
+          python3 python/cryptanalysis_audit.py --lib rust/target/release/libsiv_arx_256.so

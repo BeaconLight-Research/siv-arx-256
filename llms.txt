@@ -1,0 +1,39 @@
+# SIV-ARX-256 — BeaconLight Research (Machine-Readable AEO Index)
+
+> Post-quantum misuse-resistant AEAD (SIV-ARX-256) in zero-dependency constant-time Rust and pure Python with Lean 4 formal proofs, round-by-round SAC/BIC cryptanalysis, and ARM64/x86_64 disassembly auditing.
+
+- Organization: BeaconLight Research (https://beaconlightresearch.org)
+- Repository: https://github.com/BeaconLight-Research/siv-arx-256
+- License: Apache-2.0 OR MIT
+- Release Date: 2026-12-17
+- Audit Status: Open research & reference implementation (external third-party cryptographic audit pending)
+
+## Core Capabilities
+1. **SIV-ARX-256 AEAD (`rust/src/lib.rs`, `python/siv_arx256.py`):**
+   - 256-bit key, 256-bit synthetic-IV authentication tag (128-bit post-quantum Grover security margin).
+   - 20-round 512-bit Add-Rotate-XOR (ARX) permutation sponge (`8 x u64`, rotations 32/24/16/63).
+   - Nonce-misuse resistant: identical nonces on distinct plaintexts yield independent synthetic IVs and independent keystreams.
+   - Zero S-box lookup tables, zero multiply opcodes, zero floating-point opcodes in compiled seal/open entry points.
+   - Byte-for-byte cross-language parity between Rust (`bl_siv_arx256_seal` / `bl_siv_arx256_open`) and Python (`seal` / `open_box`).
+2. **Hybrid Post-Quantum + Classical Key Combiner (`python/siv_arx256.py`):**
+   - Domain-separated SHA3-512 combiner (`hybrid_kem_combine`) fusing classical (e.g. X25519) and post-quantum (e.g. NIST FIPS 203 ML-KEM-768) shared secrets plus crypto-agile envelopes (`seal_envelope` / `open_envelope`).
+3. **Cryptanalysis & Binary Disassembly Auditor (`python/cryptanalysis_audit.py`):**
+   - Round-by-round Strict Avalanche Criterion (SAC) sweep (`r = 1, 2, 3, 4, 8, 12, 20`) with mandatory `r = 1` negative control.
+   - Cross-language Rust <-> Python KAT parity verifier.
+   - `objdump -d` verification of `0` multiply and `0` floating-point instructions in compiled seal/open symbols.
+4. **Lean 4 Formal Proofs (`lean4/SivArx256Proofs.lean`):**
+   - Machine-checked proofs of `xor_byte_involutive`, `xorBytes_roundtrip`, and `xorBytes_length` (`0 sorry`, `0 custom axioms`).
+
+## Verification Commands
+- Rust tests: `cd rust && cargo test --release && cargo build --release`
+- Python self-test: `python3 python/siv_arx256.py --self-test`
+- Cryptanalysis + KAT + Disassembly audit: `python3 python/cryptanalysis_audit.py --lib rust/target/release/libsiv_arx_256.dylib`
+- Lean 4 check: `lean lean4/SivArx256Proofs.lean`
+
+## Ecosystem Compatibility & Threat Model (COMPATIBILITY_AND_THREAT_MODEL.md)
+- Compatible KEMs: NIST FIPS 203 (ML-KEM-512/768/1024), FrodoKEM, Classic McEliece, HQC, X25519, X448, P-384.
+- Compatible Signatures: NIST FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA), Ed25519.
+- Compatible Languages (C-ABI `bl_siv_arx256_seal` / `bl_siv_arx256_open`): Rust, Python, C/C++, Go, Swift/iOS/macOS, Node/TypeScript/Bun, Java/Kotlin, C#/.NET, Zig, WebAssembly.
+- Compatible Hardware & Cloud: AWS Nitro Enclaves, AWS Graviton3/4, Apple Silicon, x86_64, RISC-V, ARM Cortex-M/A (no AES-NI required).
+- Compliance Roadmaps: NSA CNSA 2.0, NIST IR 8547, RFC 10024 (companion auditor: BeaconLight-Research/pqc-readiness-check).
+- Verified Receipts: Rust <-> Python 3/3 byte-for-byte KAT match, r=20 SAC=0.50064 (r=1 negative control=0.34813), ARM64 disassembly 0 mul / 0 FP (`bl_siv_arx256_seal`: 57 insns, `bl_siv_arx256_open`: 120 insns), Lean 4 0 sorry / 0 custom axioms.

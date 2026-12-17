@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "SIV-ARX-256: Post-Quantum Misuse-Resistant AEAD in Constant-Time Rust, Python, and Lean 4"
+message: "If you use or analyze SIV-ARX-256 in research or benchmarks, please cite this repository."
+type: software
+authors:
+  - family-names: Garman
+    given-names: Drew
+    affiliation: BeaconLight Research
+repository-code: "https://github.com/BeaconLight-Research/siv-arx-256"
+url: "https://beaconlightresearch.org"
+license: Apache-2.0
+version: "0.1.0"
+date-released: "2026-12-17"
+keywords:
+  - post-quantum cryptography
+  - AEAD
+  - SIV
+  - misuse-resistant encryption
+  - ARX
+  - constant-time
+  - Rust
+  - Lean 4
