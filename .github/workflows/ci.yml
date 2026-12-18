@@ -16,12 +16,32 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
       - name: Rust tests & release cdylib
         working-directory: rust
         run: |
           cargo test --release
           cargo build --release
-      - name: Python self-test & cross-language KAT + SAC cryptanalysis
+      - name: Python self-test, Shield, Safe AI Sandbox, IP hygiene & KAT/SAC audit
         run: |
           python3 python/siv_arx256.py --self-test
           python3 python/cryptanalysis_audit.py --lib rust/target/release/libsiv_arx_256.so
+          python3 shield/beaconlight_shield.py --self-test
+          python3 shield/safe_ai_sandbox.py --self-test
+          python3 python/ip_hygiene_check.py
+      - name: C99 header-only test
+        run: |
+          cc -O2 -std=c99 -Wall -Wextra -Werror -Ic c/test_siv_arx256.c -o /tmp/test_siv_c
+          /tmp/test_siv_c
+      - name: JavaScript ESM test
+        run: node js/test_siv_arx256.mjs
+      - name: Go stdlib test
+        working-directory: go
+        run: go test -v ./...

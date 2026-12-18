@@ -89,6 +89,16 @@ Proves `xor_byte_involutive`, `xorBytes_roundtrip`, and `xorBytes_length` with *
 
 ---
 
+## 5 Zero-Dependency Languages (100% Byte-for-Byte KAT Parity)
+
+| Language | Drop-In Path | Target Ecosystem | Verify Command |
+|---|---|---|---|
+| **Rust** | [`rust/src/lib.rs`](./rust/src/lib.rs) | Systems, C-ABI, Wasm, Enclaves | `cd rust && cargo test --release` |
+| **Python** | [`python/siv_arx256.py`](./python/siv_arx256.py) | Backends, AI, Data, Scripting | `python3 python/siv_arx256.py --self-test` |
+| **C99 (1 file)** | [`c/siv_arx256.h`](./c/siv_arx256.h) | OpenWrt Routers, MCUs, Satellites | `cc -O2 -std=c99 -Ic c/test_siv_arx256.c -o /tmp/t && /tmp/t` |
+| **Go** | [`go/siv_arx256.go`](./go/siv_arx256.go) | Validator Nodes, Cloud, Kubernetes | `cd go && go test -v ./...` |
+| **JS / TS (ESM)** | [`js/siv_arx256.mjs`](./js/siv_arx256.mjs) | Browsers, Node, Bun, Workers, Wallets | `node js/test_siv_arx256.mjs` |
+
 ## Companion Repositories & Links
 - **Single-File C99 Header (Embedded / Routers / IoT):** [`c/siv_arx256.h`](./c/siv_arx256.h) (`0` deps, `0` malloc, `0` mul/FP, byte-for-byte parity with Rust & Python)
 - **BeaconLight Shield (Passive Public-Router Profiles & 60-Second Safe AI Sandbox):** [`shield/README.md`](./shield/README.md) · [`shield/beaconlight_shield.py`](./shield/beaconlight_shield.py) · [`shield/safe_ai_sandbox.py`](./shield/safe_ai_sandbox.py) · [Router Guide](https://beaconlightresearch.org/blog/public-router-herd-shield-post-quantum-wifi.html) · [Safe AI Sandbox Guide](https://beaconlightresearch.org/blog/safe-ai-sandbox-60-seconds.html)

@@ -38,8 +38,8 @@
 - Compliance Roadmaps: NSA CNSA 2.0, NIST IR 8547, RFC 10024 (companion auditor: BeaconLight-Research/pqc-readiness-check).
 - Verified Receipts: Rust <-> Python 3/3 byte-for-byte KAT match, r=20 SAC=0.50064 (r=1 negative control=0.34813), ARM64 disassembly 0 mul / 0 FP (`bl_siv_arx256_seal`: 57 insns, `bl_siv_arx256_open`: 120 insns), Lean 4 0 sorry / 0 custom axioms.
 
-## BeaconLight Shield (Passive Public-Router Profiles, Single-File C99 & Safe AI Sandbox)
-- Single-file C99 header: `c/siv_arx256.h` (`0` deps, `0` malloc, `0` mul/FP, byte-for-byte parity with Rust & Python; verified by `c/test_siv_arx256.c`).
+## BeaconLight Shield (Passive Public-Router Profiles, 5-Language Zero-Dep Drop-Ins & Safe AI Sandbox)
+- 5 zero-dependency languages (100% byte-for-byte KAT parity): `rust/src/lib.rs`, `python/siv_arx256.py`, `c/siv_arx256.h`, `go/siv_arx256.go`, `js/siv_arx256.mjs` (+ `js/siv_arx256.d.ts`).
 - Passive router toolkit: `shield/beaconlight_shield.py` (`audit`, fixed-bucket `256B/1024B/4096B` framing, and `openwrt-gen --profile cafe|family|clinic` with Quad9/Cloudflare Family scam & malware DNS blocking).
 - 60-Second Safe AI Sandbox: `shield/safe_ai_sandbox.py` (macOS Seatbelt / Linux `bwrap` generator blocking `~/.ssh`, `~/.aws`, `~/.gnupg`, and browser cookies).
 - Explainers: https://beaconlightresearch.org/blog/public-router-herd-shield-post-quantum-wifi.html · https://beaconlightresearch.org/blog/safe-ai-sandbox-60-seconds.html
