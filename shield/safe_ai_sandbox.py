@@ -43,11 +43,16 @@ def build_macos_seatbelt_profile(workspace: str) -> str:
         "(allow default)\n"
         "; Deny reading sensitive keys & browser cookies\n"
         f"{deny_rules}\n"
-        "; Deny writes everywhere except this single project folder and /tmp\n"
+        "; Deny writes everywhere except this single project folder, /tmp, and standard device nodes\n"
         "(deny file-write*)\n"
         f'(allow file-write* (subpath "{ws}"))\n'
         '(allow file-write* (subpath "/tmp"))\n'
         '(allow file-write* (subpath "/private/tmp"))\n'
+        '(allow file-write* (subpath "/private/var/folders"))\n'
+        '(allow file-write* (literal "/dev/null"))\n'
+        '(allow file-write* (literal "/dev/zero"))\n'
+        '(allow file-write* (literal "/dev/tty"))\n'
+        '(allow file-write* (literal "/dev/urandom"))\n'
     )
 
 
@@ -129,6 +134,49 @@ def run_self_test() -> int:
     lin = build_wrap_command("/tmp/demo-project", "ai-agent", system="linux")
     assert "sandbox-exec" in mac["command"] and ".ssh" in mac["command"]
     assert "bwrap" in lin["command"] and ".ssh" in lin["command"]
+
+    kernel_proof = "skipped (non-macOS)"
+    if platform.system().lower() == "darwin" and shutil.which("sandbox-exec"):
+        import tempfile
+
+        tmp_ws = Path(tempfile.mkdtemp(prefix="bl_sandbox_ws_")).resolve()
+        try:
+            profile = build_macos_seatbelt_profile(str(tmp_ws))
+            outside_probe = str((Path.home() / ".bl_sandbox_kernel_probe_never_created").resolve())
+            ssh_dir = str((Path.home() / ".ssh").resolve())
+            probe_code = (
+                "import os, pathlib, sys\n"
+                f"ws = pathlib.Path({str(tmp_ws)!r})\n"
+                "(ws / 'ok.txt').write_text('inside')\n"
+                "assert (ws / 'ok.txt').read_text() == 'inside'\n"
+                f"outside = pathlib.Path({outside_probe!r})\n"
+                "try:\n"
+                "    outside.write_text('escape')\n"
+                "    sys.exit(10)\n"
+                "except PermissionError:\n"
+                "    pass\n"
+                f"ssh = pathlib.Path({ssh_dir!r})\n"
+                "try:\n"
+                "    if ssh.exists():\n"
+                "        list(ssh.iterdir())\n"
+                "        sys.exit(11)\n"
+                "except PermissionError:\n"
+                "    pass\n"
+                "print('KERNEL_PROOF_OK')\n"
+            )
+            res = subprocess.run(
+                ["sandbox-exec", "-p", profile, sys.executable, "-c", probe_code],
+                capture_output=True,
+                text=True,
+                timeout=10.0,
+            )
+            assert res.returncode == 0 and "KERNEL_PROOF_OK" in res.stdout, (
+                f"sandbox-exec kernel proof failed: rc={res.returncode} err={res.stderr}"
+            )
+            kernel_proof = "VERIFIED_LIVE (workspace write OK, outside write EPERM, ~/.ssh read EPERM)"
+        finally:
+            shutil.rmtree(tmp_ws, ignore_errors=True)
+
     print(
         json.dumps(
             {
@@ -136,6 +184,7 @@ def run_self_test() -> int:
                 "macos_wrapper_ok": True,
                 "linux_wrapper_ok": True,
                 "blocked_sensitive_paths": len(SENSITIVE_REL_PATHS),
+                "kernel_proof": kernel_proof,
                 "status": "SELF-TEST PASS",
             },
             indent=2,

@@ -97,5 +97,7 @@ Proves `xor_byte_involutive`, `xorBytes_roundtrip`, and `xorBytes_length` with *
 - **AI/LLM Machine-Readable Spec:** [`llms.txt`](./llms.txt)
 - **Security Policy & Responsible Disclosure:** [`SECURITY.md`](./SECURITY.md)
 
-## License
+## License & IP Boundary
 Dual-licensed under either **Apache License, Version 2.0** ([`LICENSE-APACHE`](./LICENSE-APACHE)) or **MIT License** ([`LICENSE-MIT`](./LICENSE-MIT)), at your option.
+
+**Clean-Room IP Scope:** This repository is a standalone open-source software reference implementation. Its open-source license covers only the source files published in this repository and grants no license or rights to any separate Garman Meridian LLC, iDirectShipS, or GUSystems proprietary hardware, silicon, or enterprise platform IP. Automated IP/OPSEC hygiene check: `python3 python/ip_hygiene_check.py`.

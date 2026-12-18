@@ -170,14 +170,20 @@ def _probe_dns() -> dict:
     local_stub = bool(servers) and all(
         s in ("127.0.0.1", "127.0.0.53", "::1") for s in servers
     )
+    tunnel_dns = bool(servers) and all(
+        s in ("100.100.100.100", "fd7a:115c:a1e0::53", "127.0.0.1", "127.0.0.53", "::1")
+        for s in servers
+    )
+    if local_stub:
+        risk = "LOW (local stub resolver; verify DoH/DoQ upstream)"
+    elif tunnel_dns:
+        risk = "TUNNEL-MANAGED (Tailscale/VPN MagicDNS detected; verify DoH/DoQ upstream)"
+    else:
+        risk = "EXPOSED ON PUBLIC ROUTER (plaintext UDP/53 DNS visible to router/ISP; enable DoH/DoQ)"
     return {
         "nameservers": servers,
-        "local_encrypted_stub_likely": local_stub,
-        "risk": (
-            "LOW (local stub resolver; verify DoH/DoQ upstream)"
-            if local_stub
-            else "EXPOSED ON PUBLIC ROUTER (plaintext UDP/53 DNS visible to router/ISP; enable DoH/DoQ)"
-        ),
+        "local_encrypted_stub_likely": local_stub or tunnel_dns,
+        "risk": risk,
     }
 
 
@@ -292,13 +298,17 @@ log "Step 1/4: Installing https-dns-proxy and wireguard-tools"
 run_cmd opkg update
 run_cmd opkg install https-dns-proxy luci-app-https-dns-proxy wireguard-tools
 
-# 2. Force all LAN port-53/853 DNS through encrypted DoH upstream
-log "Step 2/4: Enabling forced DoH ($DOH_URL / bootstrap $DOH_BOOTSTRAP)"
+# 2. Force all LAN port-53/853 DNS (IPv4 + IPv6) through encrypted DoH upstream
+log "Step 2/4: Enabling forced DoH ($DOH_URL / bootstrap $DOH_BOOTSTRAP) + IPv6 DNS leak guard"
 run_cmd uci set https-dns-proxy.config.force_dns='1'
 run_cmd uci set https-dns-proxy.config.force_dns_port='53 853'
 if uci -q get https-dns-proxy.@https-dns-proxy[0] >/dev/null 2>&1; then
   run_cmd uci set https-dns-proxy.@https-dns-proxy[0].resolver_url="$DOH_URL"
   run_cmd uci set https-dns-proxy.@https-dns-proxy[0].bootstrap_dns="$DOH_BOOTSTRAP"
+fi
+if uci -q get dhcp.lan >/dev/null 2>&1; then
+  run_cmd uci set dhcp.lan.ra_dns='0'
+  run_cmd uci commit dhcp
 fi
 run_cmd uci commit https-dns-proxy
 run_cmd /etc/init.d/https-dns-proxy enable
