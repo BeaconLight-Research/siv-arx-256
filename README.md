@@ -90,6 +90,7 @@ Proves `xor_byte_involutive`, `xorBytes_roundtrip`, and `xorBytes_length` with *
 ---
 
 ## Companion Repositories & Links
+- **BeaconLight Shield (Public-Router & Whole-Room Herd Protection):** [`shield/README.md`](./shield/README.md) · [`shield/beaconlight_shield.py`](./shield/beaconlight_shield.py) · [Plain-English Guide](https://beaconlightresearch.org/blog/public-router-herd-shield-post-quantum-wifi.html)
 - **BeaconLight Research:** [https://beaconlightresearch.org](https://beaconlightresearch.org)
 - **PQC Readiness Auditor (CNSA 2.0 / RFC 10024):** [BeaconLight-Research/pqc-readiness-check](https://github.com/BeaconLight-Research/pqc-readiness-check)
 - **AI/LLM Machine-Readable Spec:** [`llms.txt`](./llms.txt)

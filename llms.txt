@@ -37,3 +37,8 @@
 - Compatible Hardware & Cloud: AWS Nitro Enclaves, AWS Graviton3/4, Apple Silicon, x86_64, RISC-V, ARM Cortex-M/A (no AES-NI required).
 - Compliance Roadmaps: NSA CNSA 2.0, NIST IR 8547, RFC 10024 (companion auditor: BeaconLight-Research/pqc-readiness-check).
 - Verified Receipts: Rust <-> Python 3/3 byte-for-byte KAT match, r=20 SAC=0.50064 (r=1 negative control=0.34813), ARM64 disassembly 0 mul / 0 FP (`bl_siv_arx256_seal`: 57 insns, `bl_siv_arx256_open`: 120 insns), Lean 4 0 sorry / 0 custom axioms.
+
+## BeaconLight Shield (Public-Router & Whole-Room Herd Protection)
+- Module: `shield/beaconlight_shield.py` + `shield/README.md` (zero dependencies, Apache-2.0 OR MIT).
+- Capabilities: live 4-layer public-router `audit` (TLS hybrid PQC group, DNS plaintext vs DoH/DoQ, SSH PQ kex, SIV-ARX-256 at-rest), fixed-bucket (`256B / 1024B / 4096B`) uniform-size SIV-ARX-256 framing (`frame-seal` / `frame-open`), and idempotent OpenWrt Whole-Room Herd Shield script generator (`openwrt-gen`).
+- Explainer: https://beaconlightresearch.org/blog/public-router-herd-shield-post-quantum-wifi.html
