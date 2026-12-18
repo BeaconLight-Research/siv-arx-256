@@ -26,9 +26,13 @@ python3 shield/beaconlight_shield.py --self-test
 # 2. Audit your current Wi-Fi / router posture across all 4 layers
 python3 shield/beaconlight_shield.py audit
 
-# 3. Generate a safe dry-run OpenWrt Whole-Room Herd Shield script
-python3 shield/beaconlight_shield.py openwrt-gen > shield-router.sh
-sh -n shield-router.sh
+# 3. Generate a passive OpenWrt Whole-Room Shield script (`cafe`, `family`, or `clinic`)
+python3 shield/beaconlight_shield.py openwrt-gen --profile family > shield-family.sh
+sh -n shield-family.sh
+
+# 4. 60-Second Safe AI Sandbox (lock AI tools to one project folder)
+python3 shield/safe_ai_sandbox.py audit
+python3 shield/safe_ai_sandbox.py wrap-cmd --workspace . --cmd "ai-agent"
 ```
 
 > **Cryptographic Audit Notice:** `SIV-ARX-256` and `BeaconLight Shield` are open research and reference implementations published by [BeaconLight Research](https://beaconlightresearch.org) (Apache-2.0 OR MIT). They have **not yet undergone an independent third-party cryptographic audit** and should complement — not replace — audited standards (`ML-KEM` / `WireGuard` / `TLS 1.3`) in regulated production environments.

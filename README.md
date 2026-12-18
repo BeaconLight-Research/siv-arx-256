@@ -90,7 +90,8 @@ Proves `xor_byte_involutive`, `xorBytes_roundtrip`, and `xorBytes_length` with *
 ---
 
 ## Companion Repositories & Links
-- **BeaconLight Shield (Public-Router & Whole-Room Herd Protection):** [`shield/README.md`](./shield/README.md) · [`shield/beaconlight_shield.py`](./shield/beaconlight_shield.py) · [Plain-English Guide](https://beaconlightresearch.org/blog/public-router-herd-shield-post-quantum-wifi.html)
+- **Single-File C99 Header (Embedded / Routers / IoT):** [`c/siv_arx256.h`](./c/siv_arx256.h) (`0` deps, `0` malloc, `0` mul/FP, byte-for-byte parity with Rust & Python)
+- **BeaconLight Shield (Passive Public-Router Profiles & 60-Second Safe AI Sandbox):** [`shield/README.md`](./shield/README.md) · [`shield/beaconlight_shield.py`](./shield/beaconlight_shield.py) · [`shield/safe_ai_sandbox.py`](./shield/safe_ai_sandbox.py) · [Router Guide](https://beaconlightresearch.org/blog/public-router-herd-shield-post-quantum-wifi.html) · [Safe AI Sandbox Guide](https://beaconlightresearch.org/blog/safe-ai-sandbox-60-seconds.html)
 - **BeaconLight Research:** [https://beaconlightresearch.org](https://beaconlightresearch.org)
 - **PQC Readiness Auditor (CNSA 2.0 / RFC 10024):** [BeaconLight-Research/pqc-readiness-check](https://github.com/BeaconLight-Research/pqc-readiness-check)
 - **AI/LLM Machine-Readable Spec:** [`llms.txt`](./llms.txt)

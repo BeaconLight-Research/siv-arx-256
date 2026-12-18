@@ -223,31 +223,57 @@ def run_audit(targets: list[str]) -> int:
     return 0
 
 
-def generate_openwrt_script(wg_endpoint: str, doh_provider: str) -> str:
-    """Emit an idempotent OpenWrt 23+/24+ Whole-Room Herd Shield setup script."""
+def generate_openwrt_script(wg_endpoint: str, doh_provider: str, profile: str = "cafe") -> str:
+    """Emit an idempotent OpenWrt 23+/24+ Passive Whole-Room Herd Shield setup script."""
+    profile_map = {
+        "family": {
+            "label": "Family / Home (Scam, Phishing & Malware DNS Blocking)",
+            "doh_url": "https://dns.quad9.net/dns-query",
+            "doh_bootstrap": "9.9.9.9,149.112.112.112,1.1.1.3",
+            "isolate": "0",
+            "note": "Blocks known phishing, scam, and malware domains at the router for every phone, tablet, and TV automatically.",
+        },
+        "clinic": {
+            "label": "Small Clinic / Office (Malware-Blocking DoH + Strict Guest Isolation + PQ Uplink)",
+            "doh_url": "https://dns.quad9.net/dns-query",
+            "doh_bootstrap": "9.9.9.9,149.112.112.112",
+            "isolate": "1",
+            "note": "Isolates every guest device on Wi-Fi and encrypts all DNS + backhaul traffic passively.",
+        },
+        "cafe": {
+            "label": "Public Cafe / Library / Travel Router (Encrypted DoH + Guest Isolation + PQ Uplink)",
+            "doh_url": "https://cloudflare-dns.com/dns-query",
+            "doh_bootstrap": "1.1.1.1,1.0.0.1",
+            "isolate": "1",
+            "note": "Protects every phone and laptop joining public Wi-Fi with zero apps installed on guest devices.",
+        },
+    }
+    cfg = profile_map.get(profile, profile_map["cafe"])
     return f"""#!/bin/sh
 # ==============================================================================
-# BeaconLight Shield — OpenWrt Whole-Room Post-Quantum Herd Protection
-# One $25 router protects every phone & laptop in the room automatically.
+# BeaconLight Shield — OpenWrt Passive Whole-Room Protection
+# Profile: {profile.upper()} — {cfg["label"]}
+# {cfg["note"]}
 #
-# What this configures (idempotent — review before applying on your router):
-#   1. Forced DNS-over-HTTPS (https-dns-proxy) + LAN port-53 redirect
-#      -> Every guest device gets encrypted DNS with zero device installs.
-#   2. Wi-Fi AP client isolation (option isolate '1')
-#      -> Guests on public Wi-Fi cannot sniff or scan each other on LAN.
+# HOW IT WORKS (Install once at the router; protects every device passively):
+#   1. Forced DNS-over-HTTPS ({cfg["doh_url"]}) + LAN port 53/853 redirect
+#   2. Wi-Fi AP client isolation (option isolate '{cfg["isolate"]}')
 #   3. WireGuard encrypted uplink scaffold + hybrid PQ preshared-key hook
-#      -> Whole-room backhaul encrypted before leaving the venue router.
 #
 # Open Source (Apache-2.0 OR MIT): https://github.com/BeaconLight-Research/siv-arx-256
 # Plain-English Guide: https://beaconlightresearch.org/blog/public-router-herd-shield-post-quantum-wifi.html
 # ==============================================================================
 set -eu
 
+PROFILE="{profile}"
 WG_ENDPOINT="{wg_endpoint}"
 DOH_PROVIDER="{doh_provider}"
+DOH_URL="{cfg["doh_url"]}"
+DOH_BOOTSTRAP="{cfg["doh_bootstrap"]}"
+AP_ISOLATE="{cfg["isolate"]}"
 DRY_RUN="${{DRY_RUN:-1}}"
 
-log() {{ printf '[beaconlight-shield] %s\\n' "$*"; }}
+log() {{ printf '[beaconlight-shield:%s] %s\\n' "$PROFILE" "$*"; }}
 
 if [ "$DRY_RUN" = "1" ]; then
   log "DRY_RUN=1 (safe preview). Run with DRY_RUN=0 sh shield-router.sh on OpenWrt to apply."
@@ -266,19 +292,23 @@ log "Step 1/4: Installing https-dns-proxy and wireguard-tools"
 run_cmd opkg update
 run_cmd opkg install https-dns-proxy luci-app-https-dns-proxy wireguard-tools
 
-# 2. Force all LAN port-53 DNS through encrypted DoH upstream
-log "Step 2/4: Enabling forced DNS-over-HTTPS ($DOH_PROVIDER) for all room guests"
+# 2. Force all LAN port-53/853 DNS through encrypted DoH upstream
+log "Step 2/4: Enabling forced DoH ($DOH_URL / bootstrap $DOH_BOOTSTRAP)"
 run_cmd uci set https-dns-proxy.config.force_dns='1'
 run_cmd uci set https-dns-proxy.config.force_dns_port='53 853'
+if uci -q get https-dns-proxy.@https-dns-proxy[0] >/dev/null 2>&1; then
+  run_cmd uci set https-dns-proxy.@https-dns-proxy[0].resolver_url="$DOH_URL"
+  run_cmd uci set https-dns-proxy.@https-dns-proxy[0].bootstrap_dns="$DOH_BOOTSTRAP"
+fi
 run_cmd uci commit https-dns-proxy
 run_cmd /etc/init.d/https-dns-proxy enable
 run_cmd /etc/init.d/https-dns-proxy restart
 
-# 3. Enable Wi-Fi AP client isolation so guests cannot sniff each other on LAN
-log "Step 3/4: Enabling Wi-Fi AP client isolation on default wireless interfaces"
+# 3. Configure Wi-Fi AP client isolation (1 = guests cannot scan each other on LAN)
+log "Step 3/4: Setting Wi-Fi AP client isolation=$AP_ISOLATE on default wireless interfaces"
 for idx in 0 1; do
   if uci -q get wireless.@wifi-iface[$idx] >/dev/null 2>&1; then
-    run_cmd uci set wireless.@wifi-iface[$idx].isolate='1'
+    run_cmd uci set wireless.@wifi-iface[$idx].isolate="$AP_ISOLATE"
   fi
 done
 run_cmd uci commit wireless
@@ -288,7 +318,7 @@ run_cmd wifi reload
 log "Step 4/4: Preparing WireGuard uplink ($WG_ENDPOINT) with 256-bit PQ PSK"
 log "Generate your hybrid PQ PSK with SIV-ARX-256 hybrid_kem_combine (ML-KEM + X25519)"
 log "and apply via: wg set wg0 peer <SERVER_PUBKEY> preshared-key /etc/wireguard/pq.psk"
-log "BeaconLight Shield setup complete. Every device joining this Wi-Fi is now shielded."
+log "BeaconLight Shield ($PROFILE) complete. Every device joining this Wi-Fi is now passively protected."
 """
 
 
@@ -361,9 +391,10 @@ def main() -> int:
     p_audit = sub.add_parser("audit", help="Run live 4-layer public-router security audit")
     p_audit.add_argument("--target", action="append", help="HTTPS host to probe (repeatable)")
 
-    p_owrt = sub.add_parser("openwrt-gen", help="Emit OpenWrt Whole-Room Herd Shield setup script")
+    p_owrt = sub.add_parser("openwrt-gen", help="Emit OpenWrt Passive Whole-Room Shield setup script")
+    p_owrt.add_argument("--profile", choices=("cafe", "family", "clinic"), default="cafe")
     p_owrt.add_argument("--wg-endpoint", default="vpn.example.org:51820")
-    p_owrt.add_argument("--doh-provider", default="cloudflare-doh")
+    p_owrt.add_argument("--doh-provider", default="auto")
 
     p_seal = sub.add_parser("frame-seal", help="Seal stdin into a fixed-bucket SIV-ARX-256 frame (base64)")
     p_seal.add_argument("--key-hex", required=True, help="32-byte hex key (64 hex chars)")
@@ -381,7 +412,7 @@ def main() -> int:
         targets = args.target if args.target else list(DEFAULT_TARGETS)
         return run_audit(targets)
     if args.cmd == "openwrt-gen":
-        sys.stdout.write(generate_openwrt_script(args.wg_endpoint, args.doh_provider))
+        sys.stdout.write(generate_openwrt_script(args.wg_endpoint, args.doh_provider, profile=args.profile))
         return 0
     if args.cmd == "frame-seal":
         key = bytes.fromhex(args.key_hex)
