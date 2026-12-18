@@ -23,6 +23,7 @@ import sys
 from pathlib import Path
 
 SENSITIVE_REL_PATHS = (
+    ".secrets",
     ".ssh",
     ".aws",
     ".gnupg",

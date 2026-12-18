@@ -24,16 +24,19 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: "1.22"
+      - name: Lock down CI runner outbound egress (zero-dep test isolation)
+        uses: openai/fence@5535fc9f7c81384d308ffe32b83501f1d3d29b5c # pin@v0.17.0
       - name: Rust tests & release cdylib
         working-directory: rust
         run: |
           cargo test --release
           cargo build --release
-      - name: Python self-test, Shield, Safe AI Sandbox, IP hygiene & KAT/SAC audit
+      - name: Python self-test, Shield, BTC Quantum Guard, Safe AI Sandbox, IP hygiene & KAT/SAC audit
         run: |
           python3 python/siv_arx256.py --self-test
           python3 python/cryptanalysis_audit.py --lib rust/target/release/libsiv_arx_256.so
           python3 shield/beaconlight_shield.py --self-test
+          python3 shield/btc_quantum_guard.py --self-test
           python3 shield/safe_ai_sandbox.py --self-test
           python3 python/ip_hygiene_check.py
       - name: C99 header-only test
